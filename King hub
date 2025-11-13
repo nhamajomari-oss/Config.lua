@@ -1,0 +1,590 @@
+--=========================================================
+-- 👑king hub👑 | script em beta
+-- by dark
+--=========================================================
+
+-- Serviços
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+local Workspace = game:GetService("Workspace")
+local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
+local TextChatService = game:GetService("TextChatService")
+local RunService = game:GetService("RunService")
+
+local lp = Players.LocalPlayer
+workspace.FallenPartsDestroyHeight = -math.huge
+
+-- Lista de usuários que abriram o Hub
+local UsuariosDoHub = {}
+UsuariosDoHub[lp.Name] = true
+
+-- Lista de autorizados (admins)
+local autorizados = {
+    ["grabriel_9990"] = "Dono-Admin",
+    ["MANObaiximKaka"] = "Admin",
+    ["jaunzg1fuihacmin"] = "Admin",
+    ["proplay00000"] = "Admin",
+    ["braiozinho2020"] = "Admin",
+    ["Bielzin999bd"] = "Admin",
+    ["Dev_ksjdjdismznd"] = "Admin",
+    ["jondoe4756"] = "Admin",
+    ["Nayane_123456789"] = "Admin",
+    ["luqueta_19773"] = "Admin",
+    ["ResselSkills"] = "Admin",
+    ["ArthurWivson"] = "Admin",
+    ["Posturado1518"] = "Admin"
+}
+
+-- Carregar biblioteca
+local Library = loadstring(game:HttpGet("https://pastefy.app/QrJLAr8A/raw"))()
+
+-- Janela principal
+local Window = Library:MakeWindow({
+    Title = "⚡ poderoso hub ⚡|brookhaven🏘️_nova_era_2.2",
+    SubTitle = "by Luís22* hiro",
+    LoadText = "Loading Demon Hub",
+    Flags = "Demon_Broookhaven"
+})
+
+-- Abas principais
+local Tab1  = Window:MakeTab({"Credits", "info"})
+local Tab2  = Window:MakeTab({"Fun", "fun"})
+local Tab3  = Window:MakeTab({"Avatar", "shirt"})
+local Tab4  = Window:MakeTab({"House", "home"})
+local Tab5  = Window:MakeTab({"Car", "car"})
+local Tab6  = Window:MakeTab({"RGB", "brush"})
+local Tab7  = Window:MakeTab({"Music All", "radio"})
+local Tab8  = Window:MakeTab({"Music", "music"})
+local Tab9  = Window:MakeTab({"Troll", "skull"})
+local Tab10 = Window:MakeTab({"Lag Server", "bomb"})
+
+-- ✅ Novas abas conforme solicitado
+local Tab11 = Window:MakeTab({" Painel de Admin", "shield"})
+local TabSky = Window:MakeTab({"TUBES93", "alert-octagon"})
+local Tab12 = Window:MakeTab({"Teleportes", "map-pin"})
+local TabExpansao = Window:MakeTab({"Expansão", "sparkles"})
+
+-- Donos especiais
+local Donos = {
+    ["JustWX99s"] = true,
+    ["alodozhynn"] = true,
+    ["lIllIllIllIIIIllII"] = true,
+    ["Imperfectliee"] = true
+}
+
+-- Estado
+local playerOriginalSpeed = {}
+local jaulas = {}
+local jailConnections = {}
+
+--=========================================================
+-- 🧠 Tags na cabeça (HUD acima dos players)
+--=========================================================
+local function createSpecialTag(player)
+    if not player then return end
+    local function apply()
+        local char = player.Character
+        if not char then return end
+        local head = char:FindFirstChild("Head")
+        if not head then return end
+
+        local old = head:FindFirstChild("SpecialTag")
+        if old then old:Destroy() end
+
+        local gui = Instance.new("BillboardGui")
+        gui.Name = "SpecialTag"
+        gui.Size = UDim2.new(0, 200, 0, 50)
+        gui.StudsOffset = Vector3.new(0, 3, 0)
+        gui.AlwaysOnTop = true
+        gui.Adornee = head
+        gui.Parent = head
+
+        local text = Instance.new("TextLabel")
+        text.Size = UDim2.new(1, 0, 1, 0)
+        text.BackgroundTransparency = 1
+        text.Font = Enum.Font.GothamBold
+        text.TextScaled = true
+        text.TextStrokeTransparency = 0.2
+        text.TextStrokeColor3 = Color3.new(0,0,0)
+        text.TextColor3 = Color3.fromRGB(255,255,255)
+
+        if Donos[player.Name] then
+            text.Text = "👑 Dono"
+            text.TextColor3 = Color3.fromRGB(255, 230, 0)
+        elseif autorizados[player.Name] then
+            text.Text = "⭐ Admin"
+            text.TextColor3 = Color3.fromRGB(0, 255, 255)
+        elseif UsuariosDoHub[player.Name] then
+            text.Text = "⚡ Hub User"
+            text.TextColor3 = Color3.fromRGB(255, 255, 255)
+        else
+            text.Text = ""
+        end
+
+        text.Parent = gui
+    end
+
+    pcall(apply)
+    player.CharacterAdded:Connect(function()
+        task.wait(0.4)
+        pcall(apply)
+    end)
+end
+
+-- Aplica tag a todos
+for _, p in ipairs(Players:GetPlayers()) do
+    createSpecialTag(p)
+end
+Players.PlayerAdded:Connect(createSpecialTag)
+
+--=========================================================
+-- ⚙️ Sistema de comandos via chat
+--=========================================================
+local function EnviarComando(comando, alvo)
+    local canal = TextChatService.TextChannels:FindFirstChild("RBXGeneral") 
+        or TextChatService.TextChannels:GetChildren()[1]
+    if canal then
+        canal:SendAsync(";" .. comando .. " " .. (alvo or ""))
+    end
+end
+
+local function ProcessarMensagem(msgText, authorName)
+    if not msgText or not authorName then return end
+    if not UsuariosDoHub[authorName] and not Donos[authorName] then return end
+
+    local comandoLower = msgText:lower()
+    local targetLower = lp.Name:lower()
+    local character = lp.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+
+    -- Comandos principais
+    if comandoLower:match(";kick%s+" .. targetLower) then
+        lp:Kick("Você foi kickado por admin-poderoso Studio")
+    elseif comandoLower:match(";kill%s+" .. targetLower) then
+        if character then character:BreakJoints() end
+    elseif comandoLower:match(";killplus%s+" .. targetLower) then
+        if character then
+            character:BreakJoints()
+            local root = character:FindFirstChild("HumanoidRootPart")
+            if root then
+                for i = 1, 10 do
+                    local part = Instance.new("Part")
+                    part.Size = Vector3.new(10,10,10)
+                    part.Anchored = false
+                    part.CanCollide = false
+                    part.Material = Enum.Material.Neon
+                    part.BrickColor = BrickColor.Random()
+                    part.CFrame = root.CFrame
+                    part.Parent = Workspace
+                    local bv = Instance.new("BodyVelocity")
+                    bv.Velocity = Vector3.new(math.random(-50,50), math.random(20,80), math.random(-50,50))
+                    bv.MaxForce = Vector3.new(1e5,1e5,1e5)
+                    bv.Parent = part
+                    Debris:AddItem(part,3)
+                end
+            end
+        end
+    elseif comandoLower:match(";fling%s+" .. targetLower) then
+        if character and character:FindFirstChild("HumanoidRootPart") then
+            TweenService:Create(character.HumanoidRootPart, TweenInfo.new(1), {CFrame = CFrame.new(0,100000,0)}):Play()
+        end
+    elseif comandoLower:match(";freeze%s+" .. targetLower) then
+        if humanoid then
+            playerOriginalSpeed[targetLower] = humanoid.WalkSpeed
+            humanoid.WalkSpeed = 0
+        end
+    elseif comandoLower:match(";unfreeze%s+" .. targetLower) then
+        if humanoid then
+            humanoid.WalkSpeed = playerOriginalSpeed[targetLower] or 16
+        end
+    elseif comandoLower:match(";jail%s+" .. targetLower) then
+        if character and character:FindFirstChild("HumanoidRootPart") then
+            local root = character.HumanoidRootPart
+            local pos = root.Position
+            jaulas[targetLower] = {}
+            local color = Color3.fromRGB(255,140,0)
+
+            local function criarPart(cf,s)
+                local p = Instance.new("Part")
+                p.Anchored = true
+                p.Size = s
+                p.CFrame = cf
+                p.Transparency = 0.5
+                p.Color = color
+                p.Parent = Workspace
+                table.insert(jaulas[targetLower], p)
+            end
+
+            criarPart(CFrame.new(pos + Vector3.new(5,0,0)), Vector3.new(1,10,10))
+            criarPart(CFrame.new(pos + Vector3.new(-5,0,0)), Vector3.new(1,10,10))
+            criarPart(CFrame.new(pos + Vector3.new(0,0,5)), Vector3.new(10,10,1))
+            criarPart(CFrame.new(pos + Vector3.new(0,0,-5)), Vector3.new(10,10,1))
+            criarPart(CFrame.new(pos + Vector3.new(0,5,0)), Vector3.new(10,1,10))
+            criarPart(CFrame.new(pos + Vector3.new(0,-5,0)), Vector3.new(10,1,10))
+
+            jailConnections[targetLower] = RunService.Heartbeat:Connect(function()
+                if (root.Position - pos).Magnitude > 5 then
+                    root.CFrame = CFrame.new(pos)
+                end
+            end)
+        end
+    elseif comandoLower:match(";unjail%s+" .. targetLower) then
+        if jaulas[targetLower] then
+            for _, v in pairs(jaulas[targetLower]) do
+                if v then pcall(function() v:Destroy() end) end
+            end
+            jaulas[targetLower] = nil
+        end
+        if jailConnections[targetLower] then
+            jailConnections[targetLower]:Disconnect()
+            jailConnections[targetLower] = nil
+        end
+    elseif comandoLower:match("^;verifique") then
+        local canal = TextChatService.TextChannels:FindFirstChild("RBXGeneral") 
+            or TextChatService.TextChannels:GetChildren()[1]
+        if canal then
+            canal:SendAsync("poderoso-###")
+        end
+    end
+end
+
+-- Listener de chat
+local function ConectarCanal(canal)
+    if canal:IsA("TextChannel") then
+        canal.MessageReceived:Connect(function(msg)
+            local text = msg.Text
+            local source = msg.TextSource and msg.TextSource.Name
+            if text and source then
+                ProcessarMensagem(text, source)
+            end
+        end)
+    end
+end
+
+for _, ch in ipairs(TextChatService.TextChannels:GetChildren()) do
+    ConectarCanal(ch)
+end
+TextChatService.TextChannels.ChildAdded:Connect(ConectarCanal)
+
+--=========================================================
+-- 🛡️ Painel Admin
+--=========================================================
+Tab11:AddButton({
+    Name = "Abrir Painel Admin",
+    Description = "Somente autorizados",
+    Callback = function()
+        local nome = lp.Name
+        if not autorizados[nome] then
+            StarterGui:SetCore("SendNotification", {
+                Title = "Acesso negado",
+                Text = "Você não tem permissão para abrir o painel admin",
+                Duration = 3
+            })
+            return
+        end
+
+        StarterGui:SetCore("SendNotification", {
+            Title = "Painel Admin",
+            Text = "Carregando painel administrativo...",
+            Duration = 3
+        })
+
+        local ok, WindUILib = pcall(function()
+            return loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
+        end)
+
+        if ok and WindUILib then
+            local AdminWindow = WindUILib:CreateWindow({
+                Title = "⚡ Poderoso Hub ⚡ | Administrativo Version |3.3v",
+                Icon = "star",
+                Author = "by Luís22",
+                Folder = "Poderoso Hub Admins",
+                Size = UDim2.fromOffset(580,460),
+                Transparent = true,
+                Resizable = false,
+                SideBarWidth = 200,
+                BackgroundImageTransparency = 0.42,
+                HideSearchBar = true,
+                ScrollBarEnabled = true,
+            })
+
+            local TabComandos = AdminWindow:Tab({ Title = "Scripts", Icon = "terminal" })
+            local Section = TabComandos:Section({ Title = "Admin Controls", Icon = "user-cog", Opened = true })
+
+            local TargetName
+            local Dropdown = Section:Dropdown({
+                Title = "Selecionar Jogador (Hub Users)",
+                Values = (function()
+                    local t = {}
+                    for p,_ in pairs(UsuariosDoHub) do table.insert(t, p) end
+                    return t
+                end)(),
+                Value = "",
+                Callback = function(opt) TargetName = opt end
+            })
+
+            local comandos = { "kick","kill","killplus","fling","freeze","unfreeze","jail","unjail","verifique" }
+            for _, cmd in ipairs(comandos) do
+                Section:Button({
+                    Title = cmd,
+                    Desc = "Executa ;"..cmd.." no jogador selecionado",
+                    Callback = function()
+                        if cmd == "verifique" then
+                            EnviarComando("verifique", "")
+                        else
+                            if TargetName and TargetName ~= "" then
+                                EnviarComando(cmd, TargetName)
+                            end
+                        end
+                    end
+                })
+            end
+        end
+    end
+})
+
+-- Notificação final
+StarterGui:SetCore("SendNotification", {
+    Title = "⚡ Poderoso Hub ⚡",
+    Text = "Carregado com sucesso!",
+    Duration = 3
+})---------------------------------------------------------------------------------------------------------------------------
+-- === Tab 1: credits ===
+---------------------------------------------------------------------------------------------------------------------------------
+Tab1:AddSection({"Créditos do Hub"})
+
+Tab1:AddDiscordInvite({
+    Name = "⚡ poderoso hub ⚡",
+    Description = "Servidor oficial",
+    Logo = "rbxassetid://",
+    Invite = "https://discord.gg/8JRj4QpR",
+})
+
+local function detectExecutor()
+    if identifyexecutor then
+        return identifyexecutor()
+    elseif syn then
+        return "Synapse X"
+    elseif KRNL_LOADED then
+        return "KRNL"
+    elseif is_sirhurt_closure then
+        return "SirHurt"
+    elseif pebc_execute then
+        return "ProtoSmasher"
+    elseif getexecutorname then
+        return getexecutorname()
+    else
+        return "Executor Desconhecido"
+    end
+end
+
+local executorName = detectExecutor()
+Tab1:AddParagraph({"Executor", executorName})
+Tab1:AddSection({"Versão do Hub 3.7"})
+Tab1:AddParagraph({"Criador", "Luís22"})
+Tab1:AddSection({"Meus Manos"})
+Tab1:AddParagraph({"Lista", "spy.9991\nmarlon0553\nraianbde02"})
+--------------------------------------------------------------------------------------------------------------------------
+                                                   -- === Tab 2: Fun === --
+-----------------------------------------------------------------------------------------------------------------------------------
+
+
+
+local Section = Tab2:AddSection({"Player Character"})
+
+
+local Players = game:GetService("Players")
+local localPlayer = Players.LocalPlayer
+
+local selectedPlayerName = nil
+local headsitActive = false
+
+local function headsitOnPlayer(targetPlayer)
+    local character = localPlayer.Character or localPlayer.CharacterAdded:Wait()
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+
+    if not targetPlayer.Character or not targetPlayer.Character:FindFirstChild("Head") then
+        warn("Jogador alvo sem cabeça ou personagem.")
+        return false
+    end
+    local targetHead = targetPlayer.Character.Head
+    local localRoot = character:FindFirstChild("HumanoidRootPart")
+    if not localRoot then
+        warn("Seu personagem não tem HumanoidRootPart.")
+        return false
+    end
+
+    localRoot.CFrame = targetHead.CFrame * CFrame.new(0, 2.2, 0)
+
+    for _, v in pairs(localRoot:GetChildren()) do
+        if v:IsA("WeldConstraint") then
+            v:Destroy()
+        end
+    end
+
+    local weld = Instance.new("WeldConstraint")
+    weld.Part0 = localRoot
+    weld.Part1 = targetHead
+    weld.Parent = localRoot
+
+    if humanoid then
+        humanoid.Sit = true
+    end
+
+    print("Headsit ativado em " .. targetPlayer.Name)
+    return true
+end
+
+local function removeHeadsit()
+    local character = localPlayer.Character or localPlayer.CharacterAdded:Wait()
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    local localRoot = character:FindFirstChild("HumanoidRootPart")
+    if localRoot then
+        for _, v in pairs(localRoot:GetChildren()) do
+            if v:IsA("WeldConstraint") then
+                v:Destroy()
+            end
+        end
+    end
+    if humanoid then
+        humanoid.Sit = false
+    end
+
+    print("Headsit desativado.")
+end
+
+-- Função para encontrar jogador por nome parcial
+local function findPlayerByPartialName(partial)
+    partial = partial:lower()
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= localPlayer and player.Name:lower():sub(1, #partial) == partial then
+            return player
+        end
+    end
+    return nil
+end
+
+-- Notificação com imagem do jogador
+local function notifyPlayerSelected(player)
+    local StarterGui = game:GetService("StarterGui")
+    local thumbType = Enum.ThumbnailType.HeadShot
+    local thumbSize = Enum.ThumbnailSize.Size100x100
+    local content, _ = Players:GetUserThumbnailAsync(player.UserId, thumbType, thumbSize)
+
+    StarterGui:SetCore("SendNotification", {
+        Title = "Player Selecionado",
+        Text = player.Name .. " foi selecionado!",
+        Icon = content,
+        Duration = 5
+    })
+end
+
+-- TextBox para digitar nome do player
+Tab2:AddTextBox({
+    Name = "Nome do Jogador",
+    Description = "Digite parte do nome",
+    PlaceholderText = "ex: lo → Kakah",
+    Callback = function(Value)
+        local foundPlayer = findPlayerByPartialName(Value)
+        if foundPlayer then
+            selectedPlayerName = foundPlayer.Name
+            notifyPlayerSelected(foundPlayer)
+        else
+            warn("Nenhum jogador encontrado com esse nome.")
+        end
+    end
+})
+
+-- Botão para ativar/desativar headsit
+-- Botão para ativar/desativar headsit (versão simplificada)
+Tab2:AddButton({"", function()
+    if not selectedPlayerName then
+    
+        return
+    end
+
+    if not headsitActive then
+        local target = Players:FindFirstChild(selectedPlayerName)
+        if target and headsitOnPlayer(target) then
+            headsitActive = true
+        end
+    else
+        removeHeadsit()
+        headsitActive = false
+    end
+end})
+
+
+
+
+Tab2:AddSlider({
+    Name = "Speed Player",
+    Increase = 1,
+    MinValue = 16,
+    MaxValue = 888,
+    Default = 16,
+    Callback = function(Value)
+        local player = game.Players.LocalPlayer
+        local character = player.Character or player.CharacterAdded:Wait()
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        
+        if humanoid then
+            humanoid.WalkSpeed = Value
+        end
+    end
+ })
+ 
+ Tab2:AddSlider({
+    Name = "Jumppower",
+    Increase = 1,
+    MinValue = 50,
+    MaxValue = 500,
+    Default = 50,
+    Callback = function(Value)
+        local player = game.Players.LocalPlayer
+        local character = player.Character or player.CharacterAdded:Wait()
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        
+        if humanoid then
+            humanoid.JumpPower = Value
+        end
+    end
+ })
+ 
+ Tab2:AddSlider({
+    Name = "Gravity",
+    Increase = 1,
+    MinValue = 0,
+    MaxValue = 10000,
+    Default = 196.2,
+    Callback = function(Value)
+        game.Workspace.Gravity = Value
+    end
+ })
+ 
+ local InfiniteJumpEnabled = false
+ 
+ game:GetService("UserInputService").JumpRequest:Connect(function()
+    if InfiniteJumpEnabled then
+       local character = game.Players.LocalPlayer.Character
+       if character and character:FindFirstChild("Humanoid") then
+          character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+       end
+    end
+ end)
+
+ Tab2:AddButton({
+    Name = "Reset Speed/Gravity/Jumppower.✅",
+    Callback = function()
+        -- Resetar Speed
+        local player = game.Players.LocalPlayer
+        local character = player.Character or player.CharacterAdded:Wait()
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        if humanoid then
+            humanoid.WalkSpeed = 16 -- Valor padrão do Speed
+            humanoid.JumpPower = 50 -- Valor padrão do JumpPower
+        end
+    
+Hiro
